@@ -285,6 +285,10 @@ dist_dir=$(mkdir -p "$dist_dir"; cd "$dist_dir"; pwd -P)
 # commands carry no absolute paths and compiler caches hit across checkouts.
 gyp_params+=(-Dnss_dist_dir="<(DEPTH)/$(relative_to_cwd "$dist_dir")")
 
+if [ ${NSS_BY:-0} == 1 ]; then
+    gyp_params+=(-Dnss_by=1)
+fi
+
 # This saves a canonical representation of arguments that we are passing to gyp
 # or the NSPR build so that we can work out if a rebuild is needed.
 # Caveat: This can fail for arguments that are position-dependent.
@@ -353,6 +357,36 @@ fi
 if [ "$exit_after_nspr" = 1 ]; then
   exit 0
 fi
+
+# vzhu
+# bee2
+if [ ${NSS_BY:-0} == 1 ]; then
+    bee2_dir="$dist_dir/bee2"
+    bee2_tag="v2.2.6"
+
+    if [ -d $bee2_dir ]; then
+        echo "bee2 dir already exists"
+    else
+        git clone --branch $bee2_tag --single-branch https://github.com/agievich/bee2.git $bee2_dir
+    fi
+
+    echo "Building bee2"
+
+    # cmake -DCMAKE_BUILD_TYPE=$target -S $bee2_dir -B $bee2_dir/build
+    cmake -S $bee2_dir -B $bee2_dir/build \
+        -DBUILD_TESTS=OFF \
+        -DBUILD_CMD=OFF \
+        -DBUILD_SHARED_LIBS=OFF \
+        -DCMAKE_INSTALL_PREFIX="$bee2_dir" \
+        -DCMAKE_BUILD_TYPE=$target
+    
+    cmake --build $bee2_dir/build
+    cmake --install "$bee2_dir/build"
+
+    echo "bee2 built"
+fi
+# /vzhu
+
 
 # gyp.
 if [ "$rebuild_gyp" = 1 ]; then
