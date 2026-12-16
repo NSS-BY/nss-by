@@ -285,9 +285,11 @@ dist_dir=$(mkdir -p "$dist_dir"; cd "$dist_dir"; pwd -P)
 # commands carry no absolute paths and compiler caches hit across checkouts.
 gyp_params+=(-Dnss_dist_dir="<(DEPTH)/$(relative_to_cwd "$dist_dir")")
 
+# vzhu
 if [ ${NSS_BY:-0} == 1 ]; then
     gyp_params+=(-Dnss_by=1)
 fi
+# /vzhu
 
 # This saves a canonical representation of arguments that we are passing to gyp
 # or the NSPR build so that we can work out if a rebuild is needed.
@@ -364,24 +366,15 @@ if [ ${NSS_BY:-0} == 1 ]; then
     bee2_dir="$dist_dir/bee2"
     bee2_tag="v2.2.6"
 
-    if [ -d $bee2_dir ]; then
-        echo "bee2 dir already exists"
-    else
-        git clone --branch $bee2_tag --single-branch https://github.com/agievich/bee2.git $bee2_dir
+    if [ ! -d "$bee2_dir" ]; then
+        git clone --depth 1 --branch $bee2_tag https://github.com/agievich/bee2.git $bee2_dir
     fi
 
-    echo "Building bee2"
-
     # cmake -DCMAKE_BUILD_TYPE=$target -S $bee2_dir -B $bee2_dir/build
-    cmake -S $bee2_dir -B $bee2_dir/build \
-        -DBUILD_TESTS=OFF \
-        -DBUILD_CMD=OFF \
-        -DBUILD_SHARED_LIBS=OFF \
-        -DCMAKE_INSTALL_PREFIX="$bee2_dir" \
-        -DCMAKE_BUILD_TYPE=$target
+    cmake -S $bee2_dir -B $bee2_dir/build -G Ninja \
+        -DCMAKE_BUILD_TYPE=$target \
     
-    cmake --build $bee2_dir/build
-    cmake --install "$bee2_dir/build"
+    cmake --build $bee2_dir/build --target bee2
 
     echo "bee2 built"
 fi
@@ -466,6 +459,13 @@ generate_pkg_config()
                "${dump_params[@]}" "$cwd/nss.gyp" &&
            static_libs_flags=$(${python:-python3} "$cwd/coreconf/static_libs.py" \
                "$target_dir/dump.json" "$obj_dir/lib"); then
+
+            # vzhu
+            if [ ${NSS_BY:-0} == 1 ]; then
+                static_libs_flags+=' -lbee2'
+            fi
+            # /vzhu
+
             sed -e "s|%prefix%|$obj_dir|g" \
                 -e "s|%exec_prefix%|\${prefix}|g" \
                 -e "s|%libdir%|\${exec_prefix}/lib|g" \

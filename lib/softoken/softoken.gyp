@@ -82,6 +82,16 @@
               'lgglue.c',
             ]
           }],
+          # vzhu
+          [ 'nss_by==1', {
+              'include_dirs': [
+                '<(nss_dist_dir)/bee2/build/include',
+              ],
+              'libraries': [
+                '<(nss_dist_dir)/bee2/build/src/libbee2.so',
+              ],
+          }],
+          # /vzhu
         ]
       },
     },

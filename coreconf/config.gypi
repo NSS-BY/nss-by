@@ -4,6 +4,9 @@
 {
   'variables': {
     'module%': '',
+    # vzhu
+    'nss_by%': 0,
+    # /vzhu
     'variables': {
       'variables': {
         'variables': {
